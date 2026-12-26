@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+		<title>Briga de Rua</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #242424;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<link rel="manifest" href="index.manifest.json">
+
+	<style>
+html, body { position: fixed; inset: 0; overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+#canvas { touch-action: none; }
+</style>
+<script>
+(()=>{const no=e=>{e.preventDefault();};
+for(const ev of ['gesturestart','gesturechange','gestureend','dblclick']) document.addEventListener(ev,no,{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
+let ult=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-ult<350)e.preventDefault();ult=t;},{passive:false});
+// se mesmo assim a pagina levar zoom, volta para o tamanho normal
+const mv=document.querySelector('meta[name=viewport]');const vv=window.visualViewport;
+if(vv&&mv)vv.addEventListener('resize',()=>{if(vv.scale>1.01){const c=mv.content;mv.content=c+',x=1';setTimeout(()=>{mv.content=c;window.dispatchEvent(new Event('resize'));},50);}});
+})();
+</script>
+<script>
+(function () {
+	try {
+		var ua = navigator.userAgent;
+		var mob = /Android|iPhone|iPad|Mobile/i.test(ua);
+		var mem = navigator.deviceMemory || 8;
+		var gpu = '';
+		var gl = document.createElement('canvas').getContext('webgl');
+		if (gl) {
+			var ext = gl.getExtension('WEBGL_debug_renderer_info');
+			gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+		}
+		var weakGpu = /PowerVR|Mali-(400|450|T\d|G31|G51|G52|G57 MC1)|Adreno \(TM\) ([1-5]\d\d|60\d|61[0-3])/i.test(gpu);
+		var fraco = mob && (weakGpu || mem <= 2);
+		if (/leve/.test(location.hash)) fraco = true;
+		if (/forte/.test(location.hash)) fraco = false;
+		window.brigaGpu = gpu;
+		window.brigaFraco = fraco;
+		var dprDesc = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio') || Object.getOwnPropertyDescriptor(Window.prototype, 'devicePixelRatio');
+		var realDpr = function () { return (dprDesc && dprDesc.get ? dprDesc.get.call(window) : 1) || 1; };
+		window.brigaEscalaAtual = 1;
+		window.brigaEscala = function (k) {
+			k = Math.max(0.3, Math.min(1, k));
+			if (k === window.brigaEscalaAtual) return;
+			window.brigaEscalaAtual = k;
+			if (k === 1 && dprDesc) {
+				Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () { return realDpr(); } });
+			} else {
+				Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () { return Math.max(0.45, realDpr() * window.brigaEscalaAtual); } });
+			}
+			window.dispatchEvent(new Event('resize'));
+		};
+		document.addEventListener('DOMContentLoaded', function () {
+			var cv = document.getElementById('canvas');
+			if (cv) cv.addEventListener('webglcontextlost', function (ev) {
+				ev.preventDefault();
+				ev.stopImmediatePropagation();
+				var d = document.createElement('div');
+				d.textContent = 'A placa de video do celular reiniciou. Voltando para o jogo...';
+				d.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#1b2430;color:#ffd84a;font:bold 22px sans-serif;z-index:99';
+				document.body.appendChild(d);
+				setTimeout(function () { location.reload(); }, 700);
+			}, true);
+		});
+	} catch (e) {}
+})();
+</script>
+</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":14503032,"index.wasm":23118892},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
