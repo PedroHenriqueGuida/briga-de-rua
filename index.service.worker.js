@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1798297514|7236773';
+const CACHE_VERSION = '1798300359|3181820';
 /** @type {string} */
 const CACHE_PREFIX = 'BrigaDeRua-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
