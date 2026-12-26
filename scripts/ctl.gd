@@ -62,6 +62,16 @@ func tap(nome: String) -> void:
 	_tap[nome] = mini(int(_tap[nome]) + 1, 3)
 
 
+func _input(event: InputEvent) -> void:
+	# toque rapido no teclado (aperta e solta antes do proximo passo da logica, comum com a tela
+	# a 120/144 quadros por segundo): entra na fila e o golpe nao se perde
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_J, KEY_Z: tap("atk")
+			KEY_K, KEY_X, KEY_SPACE: tap("jump")
+			KEY_L, KEY_C: tap("spec")
+
+
 func _k(code: Key) -> bool:
 	return Input.is_physical_key_pressed(code)
 
