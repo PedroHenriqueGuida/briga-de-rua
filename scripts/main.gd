@@ -618,12 +618,36 @@ func _scooter(delta: float) -> void:
 	if scooter_t > 0.0 or finished or not scooters.is_empty() or player.state == Fighter.S.DEAD:
 		return
 	scooter_t = randf_range(20.0, 35.0)
-	var s := ScooterScript.new()
-	s.level = self
-	s.dir = 1 if randf() < 0.5 else -1
-	s.position = Vector2(cam.position.x, player.position.y)
-	scooters.append(s)
-	actors.add_child(s)
+	# de vez em quando vem um comboio (2 ou 3 em fila na mesma faixa): da para pisar um atras do outro
+	var n := 1
+	if wave_i >= 1 and randf() < 0.45:
+		n = 2 if randf() < 0.6 else 3
+	var dir := 1 if randf() < 0.5 else -1
+	for i in n:
+		var s := ScooterScript.new()
+		s.level = self
+		s.dir = dir
+		s.atraso = i * 0.52          # espaco certo para o quique alto (segurando PULO) cair no proximo
+		s.position = Vector2(cam.position.x, player.position.y)
+		scooters.append(s)
+		actors.add_child(s)
+
+
+func _aplica_premios() -> void:
+	# premios do combo de pisadas no bonus: comeca a fase ja com o power-up
+	if Ctl.premios.is_empty():
+		return
+	var nomes := []
+	for pr in Ctl.premios:
+		match pr:
+			"forca":
+				player.pw_forca = 20.0
+				nomes.append("FORÇA")
+			"inv":
+				player.pw_inv = 12.0
+				nomes.append("INVENCÍVEL")
+	Ctl.premios.clear()
+	show_msg("PRÊMIO DO BÔNUS:\n" + " + ".join(nomes), 2.5)
 
 
 func add_score(n: int, pos: Vector2) -> void:
@@ -777,6 +801,7 @@ func _build_hud() -> void:
 	score_lbl = _label(48)
 	score = Ctl.pontos_extra      # pontos que vieram da fase bonus
 	Ctl.pontos_extra = 0
+	_aplica_premios()
 	score_lbl.text = "%06d" % score
 	score_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(score_lbl)

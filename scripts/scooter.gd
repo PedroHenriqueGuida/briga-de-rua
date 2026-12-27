@@ -61,6 +61,10 @@ func _ready() -> void:
 	add_child(warn)
 
 
+var atraso := 0.0         # comboio: espera um pouco a mais antes de sair
+const CABECA := 180.0     # altura do alto da cabeca do doidao (de onde sai o quique da pisada)
+
+
 func is_invulnerable() -> bool:
 	return state != D.RIDE
 
@@ -81,8 +85,13 @@ func _crash(from) -> void:
 	from.hitstop = 0.1
 	level.spark(global_position + Vector2(0, -170))
 	level.shake(12.0)
-	level.show_msg("NA CABEÇA!", 0.9)
-	level.add_score(1500, global_position + Vector2(0, -200))
+	var combo: int = from.pisao_combo + 1 if "pisao_combo" in from else 1      # esta pisada ja conta
+	if combo >= 2:
+		level.show_msg("COMBO x%d!" % combo, 1.0)
+		level.add_score(1500 * combo, global_position + Vector2(0, -200))
+	else:
+		level.show_msg("NA CABEÇA!", 0.9)
+		level.add_score(1500, global_position + Vector2(0, -200))
 	# o doidao voa para cima e para tras, a trotinete continua sozinha
 	rider.sprite_frames = Sprites.frames_for("doidao_pe")
 	rider.play("fall")
@@ -106,13 +115,15 @@ func _physics_process(delta: float) -> void:
 			warn.global_position = Vector2(cam_x - dir * (half - 90.0), global_position.y - 120.0)
 			warn.visible = int(state_t * 8.0) % 2 == 0
 			position.x = cam_x - dir * (half + 120.0)
-			if state_t > 1.1:
+			if state_t > 1.1 + atraso:
 				state = D.RIDE
 				warn.visible = false
 				rider.visible = true
 				rider.play("ride")
 		D.RIDE:
 			position.x += dir * SPEED * delta
+			if _pisao():
+				return
 			_run_over()
 			if (dir > 0 and position.x > cam_x + half + 200.0) or (dir < 0 and position.x < cam_x - half - 200.0):
 				_leave()
@@ -135,6 +146,19 @@ func _physics_process(delta: float) -> void:
 			if state_t > 2.2:
 				_leave()
 	shadow.position.x = rider.position.x if state != D.RIDE else 0.0
+
+
+func _pisao() -> bool:
+	# o jogador caindo em cima da cabeca: derruba e quica (segurando PULO quica bem mais alto)
+	var p = level.player
+	if p == null or p.state != Fighter.S.JUMP or p.vz >= 0.0 or p.z < 40.0 or p.z > 260.0:
+		return false
+	if absf(p.position.x - position.x) > 90.0 or absf(p.position.y - position.y) > 40.0:
+		return false
+	_crash(p)
+	p.z = minf(p.z, CABECA)      # o quique sai da cabeca dele (sempre a mesma altura: o combo encaixa)
+	p.pisou_doidao()
+	return true
 
 
 func _run_over() -> void:

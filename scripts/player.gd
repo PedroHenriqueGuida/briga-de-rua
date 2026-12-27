@@ -31,6 +31,10 @@ const HOP_VZ := 820.0
 const HOP_VX := 1000.0
 const HOP_SEGURA := 0.12      # quanto tempo segurando a frente no 2o toque antes de pular (antes disso, SOCO = pedra)
 var hop := false
+# pisada na cabeca do doidao de trotinete: quica; segurando PULO quica mais alto
+const PISAO_QUIQUE := 1250.0
+const PISAO_ALTO := 1550.0          # segurando PULO: bem mais alto que o quique normal
+var pisao_combo := 0                # pisadas seguidas sem encostar no chao
 var hop_usado_t := -10.0
 const FLIP_START_VZ := 650.0  # maior = comeca mais cedo na subida
 var lunge_t := 0.0          # passo rapido para frente nos golpes da cadeia
@@ -275,8 +279,19 @@ func _start_flip() -> void:
 	anim_speed = anim_t / maxf(fall_t * 0.9, 0.05)
 
 
+func pisou_doidao() -> void:
+	pisao_combo += 1
+	vz = PISAO_ALTO if (Ctl.jump_held or jump_buf > 0.0) else PISAO_QUIQUE
+	jump_buf = 0.0
+	air_attack = false
+	air_hit = false
+	flip_pending = false
+	hitstop = 0.06
+
+
 func _land() -> void:
 	hop = false
+	pisao_combo = 0
 	var hit_in_air := state == S.JUMP and air_hit
 	super._land()
 	air_hit = false

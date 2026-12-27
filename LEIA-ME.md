@@ -170,3 +170,7 @@ As animações usadas são: idle, walk, atk1, atk2, atk3, jump, jumpkick, grab, 
 - **Placa de vídeo reiniciou** ("WebGL lost"): a página recarrega sozinha.
 - **Processador**: textos do HUD e parâmetros do shader só quando mudam; textos voando, respingos de chuva reaproveitados (sem criar e apagar no meio da luta); sem cópia de lista por quadro no bônus.
 - **Motor só 2D**: `/home/claude/motor/compilar.sh` compila o modelo de exportação web sem 3D, XR e módulos que o jogo não usa.
+
+## Combos de pisada
+- **Bônus:** pisadas seguidas sem encostar no chão fazem combo (500 × combo). Combo x4 = +3000 e FORÇA no começo da fase seguinte; x6 = +5000 e INVENCÍVEL; acima de x4 cada pisada dá +1000. A pista tem filas de 4 a 6 doidões andando juntos, com o espaço calculado pela velocidade do trecho para o quique normal cair no próximo.
+- **Fases de briga:** cair na cabeça do doidão de trotinete derruba ele e quica (`PISAO_QUIQUE`); segurando PULO quica mais alto (`PISAO_ALTO`). O quique sai sempre da altura da cabeça (`CABECA` no `scooter.gd`). De vez em quando vem um comboio de 2 ou 3 na mesma faixa (0,52 s um do outro): pisadas seguidas no ar valem 1500 × combo.

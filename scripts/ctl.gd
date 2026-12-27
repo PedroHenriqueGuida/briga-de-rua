@@ -27,6 +27,7 @@ var _res_agora := 1.0
 var _res_lento := 0.0
 var _espera := 1.0         # ignora os primeiros quadros depois de trocar de cena (carregando)
 var pontos_extra := 0       # pontos ganhos na fase bonus, somados na fase seguinte
+var premios: Array = []     # premios do combo do bonus para a fase seguinte: "forca", "inv"
 var fase := 0               # 0 = Lisboa, 1 = Porto (ver fases.gd)
 
 # dois toquinhos rapidos na tela (lado do joystick): direcao (-1/1) e quando aconteceu

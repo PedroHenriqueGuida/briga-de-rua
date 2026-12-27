@@ -48,6 +48,9 @@ var moedas_total := 0
 var pisoes := 0
 var batidas := 0
 var pontos := 0
+var combo := 0              # pisadas seguidas sem encostar no chao
+var melhor_combo := 0
+const COMBO_PREMIO := 4     # a partir daqui ganha premio
 
 var objs: Array = []        # pista inteira: {u, v, tipo, ...}
 var prox_obj := 0           # proximo objeto ainda nao criado
@@ -358,6 +361,14 @@ func _gera_pista() -> void:
 			u += vel_aqui * 0.6
 		elif p < 0.88:
 			_fila_moedas(u, FAIXAS[lane], 6, 40.0)
+		elif dif > 0.15 and r.randf() < 0.4:
+			# fila de doidoes na mesma faixa, andando juntos: da para pisar um atras do outro (combo)
+			# espaco = quanto o jogador alcanca a fila durante o quique normal (eles andam a 330)
+			var n := r.randi_range(4, 6)
+			var esp := clampf((vel_aqui - 330.0) * 0.74, 240.0, 560.0)
+			for i in n:
+				_obj(u + i * esp, FAIXAS[lane], "inimigo", {"fila": u})
+			u += n * esp
 		else:
 			_obj(u, FAIXAS[lane], "inimigo")
 			if dif > 0.35 and r.randf() < 0.5:
@@ -419,7 +430,7 @@ func _cria_no(o: Dictionary) -> void:
 			atores.add_child(e)
 			o["spr"] = a
 			o["base_v"] = o["v"]
-			o["t"] = randf() * 6.0
+			o["t"] = 0.0 if o.has("fila") else randf() * 6.0     # a fila balanca junta
 			no = e
 	o["no"] = no
 	# sombras: mais forte para quem esta no ar, mais fraca para o que esta no chao
@@ -537,6 +548,7 @@ func _controla(delta: float) -> void:
 			z = 0.0
 			vz = 0.0
 			pulo_extra = false
+			combo = 0
 			quique_alto = false
 	invul_t = maxf(0.0, invul_t - delta)
 	corpo.modulate.a = 0.45 if invul_t > 0.0 and int(invul_t * 12.0) % 2 == 0 else 1.0
@@ -571,9 +583,15 @@ func _atualiza_mundo(delta: float) -> void:
 	_blocos()
 	# cria o que esta chegando, tira o que ficou para tras
 	while prox_obj < objs.size() and objs[prox_obj]["u"] < pu + 3300.0:
-		_cria_no(objs[prox_obj])
-		vivos.append(objs[prox_obj])
+		var o0: Dictionary = objs[prox_obj]
+		_cria_no(o0)
+		vivos.append(o0)
 		prox_obj += 1
+		# fila de doidoes: entram todos juntos, para andarem e balancarem juntos (espaco certo para o combo)
+		while o0.has("fila") and prox_obj < objs.size() and objs[prox_obj].get("fila", -1.0) == o0["fila"]:
+			_cria_no(objs[prox_obj])
+			vivos.append(objs[prox_obj])
+			prox_obj += 1
 	for i in range(vivos.size() - 1, -1, -1):     # de tras para frente: tira sem copiar a lista
 		var o: Dictionary = vivos[i]
 		if o["u"] < pu - 900.0:
@@ -664,6 +682,7 @@ func _bate(o: Dictionary) -> void:
 		return
 	caido_t = 0.85
 	pulo_extra = false
+	combo = 0
 	vz = 520.0
 	z = maxf(z, 1.0)
 	batidas += 1
@@ -681,7 +700,10 @@ func _bate(o: Dictionary) -> void:
 func _pisa(o: Dictionary) -> void:
 	o["vivo"] = false
 	pisoes += 1
-	pontos += 500
+	combo += 1
+	melhor_combo = maxi(melhor_combo, combo)
+	pontos += 500 * combo
+	_premio_combo()
 	# apertou PULO perto da pisada: quique maior; senao guarda um pulo extra para usar no ar
 	if pulo_buf > 0.0 or Ctl.jump_held or Ctl.atk_held:
 		pulo_buf = 0.0
@@ -692,7 +714,10 @@ func _pisa(o: Dictionary) -> void:
 		vz = PISAO_QUIQUE
 		pulo_extra = true
 	tremor = 10.0
-	_texto_voando("PISADA! +500", o["u"], o["v"], 230.0, Color(1, 0.95, 0.4))
+	if combo >= 2:
+		_texto_voando("COMBO x%d! +%d" % [combo, 500 * combo], o["u"], o["v"], 230.0, Color(1, 0.6, 0.2))
+	else:
+		_texto_voando("PISADA! +500", o["u"], o["v"], 230.0, Color(1, 0.95, 0.4))
 	var n: Node2D = o["no"]
 	var a: AnimatedSprite2D = o["spr"]
 	var tw := create_tween()
@@ -701,6 +726,22 @@ func _pisa(o: Dictionary) -> void:
 	tw.parallel().tween_property(n, "modulate:a", 0.0, 0.6).set_delay(0.2)
 	if o["sombra"]:
 		o["sombra"].visible = false
+
+
+func _premio_combo() -> void:
+	# 4 pisadas seguidas no ar: premio para a fase seguinte; 6: mais um premio
+	if combo == COMBO_PREMIO:
+		pontos += 3000
+		if not "forca" in Ctl.premios:
+			Ctl.premios.append("forca")
+		_msg("COMBO x4! PRÊMIO!\n+3000 e FORÇA na próxima fase", 2.2)
+	elif combo == COMBO_PREMIO + 2:
+		pontos += 5000
+		if not "inv" in Ctl.premios:
+			Ctl.premios.append("inv")
+		_msg("COMBO x6! SUPER PRÊMIO!\n+5000 e INVENCÍVEL na próxima fase", 2.2)
+	elif combo > COMBO_PREMIO:
+		pontos += 1000
 
 
 func _respingo() -> void:
@@ -724,4 +765,7 @@ func _fim() -> void:
 	var lista: Array = preload("res://scripts/fases.gd").lista()
 	if Ctl.fase + 1 < lista.size():
 		nome = lista[Ctl.fase + 1]["nome"]
-	_msg("CHEGOU!\nMOEDAS %d/%d   PISADAS %d\nBATIDAS %d   PONTOS %d\nSOCO: ir para %s\nPULO: menu" % [moedas, moedas_total, pisoes, batidas, pontos, nome], 9999.0)
+	var premio := ""
+	if not Ctl.premios.is_empty():
+		premio = "\nPRÊMIO: " + " + ".join(Ctl.premios.map(func(x): return "FORÇA" if x == "forca" else "INVENCÍVEL"))
+	_msg("CHEGOU!\nMOEDAS %d/%d   PISADAS %d   COMBO x%d\nBATIDAS %d   PONTOS %d%s\nSOCO: ir para %s\nPULO: menu" % [moedas, moedas_total, pisoes, melhor_combo, batidas, pontos, premio, nome], 9999.0)
