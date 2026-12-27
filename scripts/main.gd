@@ -75,6 +75,8 @@ var gaivota_t := 3.0
 var gaivota_frames: SpriteFrames
 var scooters: Array = []
 var scooter_t := 14.0
+var ultimo_jeito_doidao := "um"
+var jeito_forcado := ""
 
 # HUD
 var hp_bar: TextureProgressBar
@@ -618,17 +620,44 @@ func _scooter(delta: float) -> void:
 	if scooter_t > 0.0 or finished or not scooters.is_empty() or player.state == Fighter.S.DEAD:
 		return
 	scooter_t = randf_range(20.0, 35.0)
-	# de vez em quando vem um comboio (2 ou 3 em fila na mesma faixa): da para pisar um atras do outro
-	var n := 1
-	if wave_i >= 1 and randf() < 0.45:
-		n = 2 if randf() < 0.6 else 3
+	# o doidao alterna o jeito de chegar (da segunda onda em diante); quando vem mais de um,
+	# cada um chega 0,52 s depois do outro: o quique da pisada cai certinho no proximo (combo)
+	#   um     - so um, como antes
+	#   fila   - 2 ou 3 na mesma faixa, do mesmo lado
+	#   lados  - 2, um de cada lado da tela, na mesma faixa
+	#   faixas - 2 ou 3 do mesmo lado, cada um numa faixa (no quique da pisada da para mudar de faixa no ar)
+	var jeito := "um"
+	if wave_i >= 1:
+		jeito = ["um", "um", "fila", "lados", "faixas"][randi() % 5]
+	if jeito == ultimo_jeito_doidao and jeito != "um":
+		jeito = "um"                 # nao repete o mesmo jeito especial duas vezes seguidas
+	if jeito_forcado != "":
+		jeito = jeito_forcado        # usado nos testes
+	ultimo_jeito_doidao = jeito
 	var dir := 1 if randf() < 0.5 else -1
+	var n := 1
+	match jeito:
+		"fila", "faixas": n = 2 if randf() < 0.6 else 3
+		"lados": n = 2
+	var y0: float = player.position.y
+	var x0: float = cam.position.x
 	for i in n:
 		var s := ScooterScript.new()
 		s.level = self
-		s.dir = dir
-		s.atraso = i * 0.52          # espaco certo para o quique alto (segurando PULO) cair no proximo
-		s.position = Vector2(cam.position.x, player.position.y)
+		s.dir = -dir if (jeito == "lados" and i == 1) else dir
+		s.atraso = i * 0.52
+		if jeito == "lados":
+			# cada lado esta a uma distancia diferente do jogador: acerta a saida para chegarem 0,52 s um do outro
+			var extra: float = 0.52 + 2.0 * dir * (player.position.x - x0) / ScooterScript.SPEED
+			if i == 0:
+				s.atraso = maxf(0.0, -extra)
+			else:
+				s.atraso = maxf(0.0, extra)
+		var y := y0
+		if jeito == "faixas" and i > 0:
+			y = clampf(y0 + (70.0 if i % 2 == 1 else -70.0) * (1.0 if y0 < (walk_top(x0) + walk_bottom(x0)) * 0.5 else -1.0),
+				walk_top(x0), walk_bottom(x0))
+		s.position = Vector2(x0, y)
 		scooters.append(s)
 		actors.add_child(s)
 

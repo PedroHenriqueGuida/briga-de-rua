@@ -169,6 +169,9 @@ func tick(delta: float) -> void:
 			if air_attack:
 				if hit_check(109.0, 10, false, 105.0, 0.75):
 					air_hit = true
+			if pisao_combo > 0:
+				# no quique da pisada da para ir para o fundo/frente da rua (pegar o doidao da outra faixa)
+				vel.y = d.y * _speed().y * 0.8
 		S.GRAB:
 			_grab_tick(d)
 		S.THROWING:
