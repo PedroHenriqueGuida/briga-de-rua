@@ -647,7 +647,8 @@ func _aplica_premios() -> void:
 				player.pw_inv = 12.0
 				nomes.append("INVENCÍVEL")
 	Ctl.premios.clear()
-	show_msg("PRÊMIO DO BÔNUS:\n" + " + ".join(nomes), 2.5)
+	# mostra depois do "VAI!" (o texto da tela ainda nao existe neste momento)
+	get_tree().create_timer(1.6).timeout.connect(func(): show_msg("PRÊMIO DO BÔNUS:\n" + " + ".join(nomes), 2.5))
 
 
 func add_score(n: int, pos: Vector2) -> void:
