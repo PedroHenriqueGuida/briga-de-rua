@@ -136,7 +136,7 @@ As animações usadas são: idle, walk, atk1, atk2, atk3, jump, jumpkick, grab, 
 ## Pulinho para frente (esquiva)
 - Teclado/direcional: frente, solta, frente e SEGURA → pulinho baixo e rápido para frente, passando pelos inimigos sem levar golpe.
 - Toque: dois toquinhos do lado da frente do joystick, segurando o segundo.
-- Frente-frente + SOCO continua sendo a pedra, também segurando a frente no 2º toque (até 2 s, mesmo depois do pulinho). Segurando sem SOCO por HOP_SEGURA (0,18 s) sai o pulinho.
+- Frente-frente + SOCO continua sendo a pedra, também segurando a frente no 2º toque (até 2 s, mesmo depois do pulinho). Segurando sem SOCO por HOP_SEGURA (0,09 s) sai o pulinho.
 - Ajustes no começo do `player.gd`: PULO_VZ (altura do pulo), HOP_VZ, HOP_VX, HOP_SEGURA.
 
 ## Fase bônus: trotinete (entre Lisboa e Porto)
