@@ -29,7 +29,7 @@ const PULO_VZ := 1610.0       # forca do pulo (personagens maiores: pulam mais a
 # pulinho para frente (frente, frente e segura), para escapar quando esta cercado
 const HOP_VZ := 820.0
 const HOP_VX := 1000.0
-const HOP_SEGURA := 0.09      # quanto tempo segurando a frente no 2o toque antes de pular (antes disso, SOCO = pedra)
+const HOP_SEGURA := 0.12      # quanto tempo segurando a frente no 2o toque antes de pular (antes disso, SOCO = pedra)
 var hop := false
 var hop_usado_t := -10.0
 const FLIP_START_VZ := 650.0  # maior = comeca mais cedo na subida
